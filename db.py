@@ -50,6 +50,7 @@ def init_db():
             ('parent_id',       'ALTER TABLE beers ADD COLUMN parent_id INTEGER'),
             ('peak_from',       'ALTER TABLE beers ADD COLUMN peak_from TEXT'),
             ('peak_to',         'ALTER TABLE beers ADD COLUMN peak_to TEXT'),
+            ('my_rating',       'ALTER TABLE beers ADD COLUMN my_rating REAL'),
         ]
         for col, sql in migrations:
             if col not in cols:
@@ -112,7 +113,7 @@ def get_beer(beer_id):
             return None
         beer = dict(row)
         history = conn.execute(
-            '''SELECT date_imbibed, imbibe_notes FROM beers
+            '''SELECT date_imbibed, imbibe_notes, my_rating FROM beers
                WHERE parent_id = ? AND date_imbibed IS NOT NULL
                ORDER BY date_imbibed DESC''',
             (beer_id,)
@@ -136,7 +137,7 @@ def insert_beer(name, brewer, year=None, abv=None, quantity=1, date_bottled=None
         return cursor.lastrowid
 
 
-def imbibe_beer(beer_id, notes=None):
+def imbibe_beer(beer_id, notes=None, my_rating=None):
     """Consume one bottle. If qty > 1, decrements qty and creates a new imbibed record.
     Returns the new record's id when a split occurs, else None."""
     with get_conn() as conn:
@@ -147,20 +148,20 @@ def imbibe_beer(beer_id, notes=None):
                 '''INSERT INTO beers (name, year, brewer, abv, quantity, date_bottled,
                        drink_after, drink_by, research, food_pairings, considerations,
                        image_url, untappd_rating, label, peak_from, peak_to,
-                       date_imbibed, imbibe_notes, parent_id)
-                   VALUES (?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,date('now'),?,?)''',
+                       date_imbibed, imbibe_notes, my_rating, parent_id)
+                   VALUES (?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,date('now'),?,?,?)''',
                 (beer['name'], beer['year'], beer['brewer'], beer['abv'],
                  beer['date_bottled'], beer['drink_after'], beer['drink_by'],
                  beer['research'], beer['food_pairings'], beer['considerations'],
                  beer['image_url'], beer['untappd_rating'], beer['label'],
                  beer['peak_from'], beer['peak_to'],
-                 notes, beer_id)
+                 notes, my_rating, beer_id)
             )
             return cursor.lastrowid
         else:
             conn.execute(
-                "UPDATE beers SET date_imbibed = date('now'), imbibe_notes = ? WHERE id = ?",
-                (notes, beer_id)
+                "UPDATE beers SET date_imbibed = date('now'), imbibe_notes = ?, my_rating = ? WHERE id = ?",
+                (notes, my_rating, beer_id)
             )
             return None
 

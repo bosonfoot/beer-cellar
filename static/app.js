@@ -207,7 +207,7 @@ function updateSortIndicators() {
 }
 
 // Columns that sort numerically
-const NUMERIC_COLS = new Set(['year', 'abv', 'untappd_rating', 'days_left']);
+const NUMERIC_COLS = new Set(['year', 'abv', 'untappd_rating', 'my_rating', 'days_left']);
 
 function cellValue(row, col) {
   // days_left uses a data attribute since the cell text changes dynamically
@@ -215,8 +215,13 @@ function cellValue(row, col) {
     const td = row.querySelector('td.col-days-left');
     return td ? td.dataset.sortVal || '' : '';
   }
+  if (col === 'my_rating') {
+    const td = row.querySelector('td.col-my-rating');
+    return td ? td.dataset.rating || '' : '';
+  }
+  if (col === 'abv') return row.dataset.abv || '';
   const cells = row.querySelectorAll('td');
-  const colIndex = { name: 1, year: 2, brewer: 3, abv: 4, untappd_rating: 5, drink_after: 6, peak: 7, drink_by: 8 };
+  const colIndex = { name: 1, year: 2, brewer: 3, untappd_rating: 4, drink_after: 6, peak: 7, drink_by: 8 };
   const idx = colIndex[col];
   if (idx === undefined) return '';
   const text = cells[idx].textContent.trim();
@@ -425,6 +430,11 @@ function renderModal(beer) {
         <div class="modal-date-label">Imbibed</div>
         <div class="modal-date-value">${formatDate(beer.date_imbibed)}</div>
       </div>` : ''}
+      ${beer.my_rating != null ? `
+      <div class="modal-date-item">
+        <div class="modal-date-label">My Rating</div>
+        <div class="modal-date-value">${starsHtml(beer.my_rating)}</div>
+      </div>` : ''}
     </div>
   `;
 
@@ -441,6 +451,10 @@ function renderModal(beer) {
       <div class="modal-imbibe" id="imbibeSection">
         <button class="btn-imbibe" id="imbibeBtn">IMBIBE!</button>
         <div class="imbibe-confirm" id="imbibeConfirm" hidden>
+          <div class="imbibe-rating">
+            <span class="imbibe-rating-label">My rating</span>
+            <span class="star-picker" id="imbibeRating" title="Click to rate; click again to clear"><span class="stars-fill" style="width:0%"></span></span>
+          </div>
           <textarea id="imbibeNotes" class="imbibe-notes" placeholder="Tasting notes (optional)…" rows="3"></textarea>
           <div class="imbibe-actions">
             <button class="btn-imbibe-confirm" id="imbibeConfirmBtn">Confirm</button>
@@ -457,7 +471,7 @@ function renderModal(beer) {
     for (const t of beer.tasting_history) {
       html += `
         <div class="tasting-entry">
-          <div class="tasting-date">${formatDate(t.date_imbibed)}</div>
+          <div class="tasting-date">${formatDate(t.date_imbibed)}${t.my_rating != null ? ' ' + starsHtml(t.my_rating) : ''}</div>
           ${t.imbibe_notes ? `<div class="tasting-entry-notes">${esc(t.imbibe_notes)}</div>` : ''}
         </div>`;
     }
@@ -599,12 +613,16 @@ function setupImbibeButton(beerId) {
     btn.removeAttribute('hidden');
   });
 
+  const picker = document.getElementById('imbibeRating');
+  setupStarPicker(picker);
+
   document.getElementById('imbibeConfirmBtn').addEventListener('click', () => {
     const notes = document.getElementById('imbibeNotes').value.trim();
+    const myRating = picker.dataset.rating ? parseFloat(picker.dataset.rating) : null;
     fetch(`/api/beers/${beerId}/imbibe`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes: notes || null }),
+      body: JSON.stringify({ notes: notes || null, my_rating: myRating }),
     })
       .then(r => r.json())
       .then(data => {
@@ -640,6 +658,11 @@ function setupImbibeButton(beerId) {
             row.querySelectorAll('td.col-days-left, .badge').forEach(el => {
               el.dataset.imbibed = '1';
             });
+            const myTd = row.querySelector('td.col-my-rating');
+            if (myTd) {
+              myTd.dataset.rating = beer.my_rating != null ? beer.my_rating : '';
+              myTd.innerHTML = starsHtml(beer.my_rating);
+            }
             applyBadges();
             sortTable();
           }
@@ -827,6 +850,40 @@ function setupModal() {
   });
 }
 
+// ── My Rating stars ───────────────────────────────────────────────────────────
+
+// Five grey stars with a gold layer on top, clipped to the rating's width.
+function starsHtml(rating) {
+  if (rating == null || rating === '') return '—';
+  const r = parseFloat(rating);
+  return `<span class="stars" title="${r} / 5"><span class="stars-fill" style="width:${r / 5 * 100}%"></span></span>`;
+}
+
+function applyMyRatings() {
+  document.querySelectorAll('td.col-my-rating').forEach(td => {
+    td.innerHTML = starsHtml(td.dataset.rating);
+  });
+}
+
+// Pointer position picks a half-star value (0.5–5); clicking the current value clears it.
+function setupStarPicker(picker) {
+  const fill = picker.querySelector('.stars-fill');
+  const show = v => { fill.style.width = (v / 5 * 100) + '%'; };
+  const valueAt = e => {
+    const rect = picker.getBoundingClientRect();
+    const v = Math.ceil((e.clientX - rect.left) / rect.width * 10) / 2;
+    return Math.min(5, Math.max(0.5, v));
+  };
+  picker.addEventListener('mousemove', e => show(valueAt(e)));
+  picker.addEventListener('mouseleave', () => show(picker.dataset.rating || 0));
+  picker.addEventListener('click', e => {
+    const v = valueAt(e);
+    picker.dataset.rating = String(v) === picker.dataset.rating ? '' : v;
+    picker.title = picker.dataset.rating ? `${picker.dataset.rating} / 5` : 'Click to rate; click again to clear';
+    show(picker.dataset.rating || 0);
+  });
+}
+
 // ── Card view ─────────────────────────────────────────────────────────────────
 
 function syncCards() {
@@ -839,8 +896,9 @@ function syncCards() {
     const nameTd = row.querySelector('td.beer-name');
     const brewer = row.querySelector('td.col-brewer').textContent.trim();
     const year = row.querySelector('td.col-year').textContent.trim();
-    const abv = row.querySelector('td.col-abv').textContent.trim();
+    const abv = row.dataset.abv;
     const rating = row.querySelector('td.col-rating').textContent.trim();
+    const myRating = row.querySelector('td.col-my-rating').dataset.rating;
     const daysTd = row.querySelector('td.col-days-left');
     const badgeEl = row.querySelector('.badge');
 
@@ -852,8 +910,9 @@ function syncCards() {
 
     const metaParts = [];
     if (year && year !== '—') metaParts.push(`<span>${year}</span>`);
-    if (abv && abv !== '—') metaParts.push(`<span>${abv}</span>`);
+    if (abv) metaParts.push(`<span>${abv}</span>`);
     if (rating && rating !== '—') metaParts.push(`<span class="card-rating">${rating}</span>`);
+    if (myRating) metaParts.push(starsHtml(myRating));
     const peakText = peakWindowText({ peak_from: badgeEl.dataset.peakFrom, peak_to: badgeEl.dataset.peakTo });
     if (peakText) metaParts.push(`<span>Peak ${peakText}</span>`);
 
@@ -958,6 +1017,7 @@ function setupCardSort() {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 applyBadges();
+applyMyRatings();
 initCount();
 setupSort();
 setupFilter();
@@ -999,7 +1059,6 @@ function injectNewBeerRow(beer) {
   if (emptyRow) emptyRow.remove();
 
   const imgSrc = beer.image_path || '/static/images/default.svg';
-  const abvText = beer.abv != null ? beer.abv.toFixed(1) + '%' : '—';
   const ratingText = beer.untappd_rating != null ? beer.untappd_rating.toFixed(2) : '—';
   const yearText = beer.year || '—';
   const qtyHtml = beer.quantity > 1 ? ` <span class="qty-badge">×${beer.quantity}</span>` : '';
@@ -1009,14 +1068,15 @@ function injectNewBeerRow(beer) {
   tr.dataset.id = beer.id;
   tr.dataset.qty = beer.quantity || 1;
   tr.dataset.added = beer.date_added || '';
+  tr.dataset.abv = beer.abv != null ? beer.abv.toFixed(1) + '%' : '';
   if (beer.date_imbibed) tr.dataset.imbibed = '1';
   tr.innerHTML = `
     <td class="col-img"><img class="beer-thumb" src="${imgSrc}" alt="${esc(beer.name)}" onerror="this.src='/static/images/default.svg'"></td>
     <td class="beer-name">${esc(beer.name)}${qtyHtml}</td>
     <td class="col-year">${yearText}</td>
     <td class="col-brewer">${esc(shortBrewer(beer.brewer))}</td>
-    <td class="col-abv">${abvText}</td>
     <td class="col-rating">${ratingText}</td>
+    <td class="col-my-rating" data-rating="${beer.my_rating != null ? beer.my_rating : ''}">${starsHtml(beer.my_rating)}</td>
     <td class="col-drink-after">${beer.drink_after || '—'}</td>
     <td class="col-peak">${peakCellText(beer)}</td>
     <td class="col-drink-by">${beer.drink_by || '—'}</td>

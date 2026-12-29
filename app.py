@@ -226,7 +226,12 @@ def api_imbibe_beer(beer_id):
     if not beer:
         abort(404)
     data = request.get_json() or {}
-    new_id = db.imbibe_beer(beer_id, notes=data.get('notes'))
+    my_rating = data.get('my_rating')
+    if my_rating is not None:
+        my_rating = float(my_rating)
+        if not (0.5 <= my_rating <= 5 and (my_rating * 2).is_integer()):
+            abort(400)
+    new_id = db.imbibe_beer(beer_id, notes=data.get('notes'), my_rating=my_rating)
     active = enrich(db.get_beer(beer_id))
     result = {'beer': active}
     if new_id:

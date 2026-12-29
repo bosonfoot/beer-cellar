@@ -54,6 +54,7 @@
       <option value="brewer">Brewer</option>
       <option value="abv">ABV</option>
       <option value="untappd_rating">Rating</option>
+      <option value="my_rating">My Rating</option>
       <option value="drink_after">Drink After</option>
       <option value="peak">Peak</option>
       <option value="drink_by">Drink By</option>
@@ -69,8 +70,8 @@
         <th data-col="name" class="sortable">Beer <span class="sort-arrow"></span></th>
         <th data-col="year" class="sortable">Year <span class="sort-arrow"></span></th>
         <th data-col="brewer" class="sortable">Brewer <span class="sort-arrow"></span></th>
-        <th data-col="abv" class="sortable">ABV <span class="sort-arrow"></span></th>
         <th data-col="untappd_rating" class="sortable col-rating">Rating <span class="sort-arrow"></span></th>
+        <th data-col="my_rating" class="sortable col-my-rating">My Rating <span class="sort-arrow"></span></th>
         <th data-col="drink_after" class="sortable">Drink After <span class="sort-arrow"></span></th>
         <th data-col="peak" class="sortable">Peak <span class="sort-arrow"></span></th>
         <th data-col="drink_by" class="sortable">Drink By <span class="sort-arrow"></span></th>
@@ -80,7 +81,7 @@
     </thead>
     <tbody id="tableBody">
       {% for beer in beers %}
-      <tr class="beer-row" data-id="{{ beer.id }}" data-qty="{{ beer.quantity or 1 }}" data-added="{{ beer.date_added or '' }}" {% if beer.date_imbibed %}data-imbibed="1"{% endif %}>
+      <tr class="beer-row" data-id="{{ beer.id }}" data-qty="{{ beer.quantity or 1 }}" data-added="{{ beer.date_added or '' }}" data-abv="{{ ('%.1f%%' % beer.abv) if beer.abv is not none else '' }}" {% if beer.date_imbibed %}data-imbibed="1"{% endif %}>
         <td class="col-img">
           <img class="beer-thumb"
                src="{{ beer.image_path }}"
@@ -96,8 +97,8 @@
         </td>
         <td class="col-year">{{ beer.year or '—' }}</td>
         <td class="col-brewer">{{ beer.brewer | short_brewer }}</td>
-        <td class="col-abv">{{ ('%.1f%%' % beer.abv) if beer.abv is not none else '—' }}</td>
         <td class="col-rating">{{ ('%.2f' % beer.untappd_rating) if beer.untappd_rating is not none else '—' }}</td>
+        <td class="col-my-rating" data-rating="{{ beer.my_rating if beer.my_rating is not none else '' }}"></td>
         <td class="col-drink-after">{{ beer.drink_after or '—' }}</td>
         <td class="col-peak">{% if beer.peak_from %}{{ beer.peak_from }}{% if beer.peak_to and beer.peak_to != beer.peak_from %} – {{ beer.peak_to }}{% endif %}{% else %}—{% endif %}</td>
         <td class="col-drink-by">{{ beer.drink_by or '—' }}</td>
@@ -117,7 +118,7 @@
                   data-label="{{ beer.label or '' }}"></span></td>
       </tr>
       {% else %}
-      <tr id="emptyRow"><td colspan="10">No beers in the cellar yet.</td></tr>
+      <tr id="emptyRow"><td colspan="11">No beers in the cellar yet.</td></tr>
       {% endfor %}
     </tbody>
   </table>
