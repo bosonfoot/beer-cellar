@@ -151,7 +151,7 @@ td.col-img {
 }
 
 /* Cells that must never wrap — date hyphens and numbers break without this */
-td.col-year, td.col-abv, td.col-drink-after, td.col-peak, td.col-drink-by, td.col-days-left {
+td.col-year, td.col-drink-after, td.col-peak, td.col-drink-by, td.col-days-left {
   white-space: nowrap;
 }
 
@@ -167,6 +167,29 @@ td.beer-name { font-weight: 500; color: var(--text); }
 td.col-year, th[data-col="year"] { color: var(--text-muted); font-variant-numeric: tabular-nums; width: 4rem; }
 td.col-rating, th.col-rating { color: var(--accent); font-variant-numeric: tabular-nums; width: 5rem; text-align: right; }
 td.col-rating { padding-right: 1.25rem; }
+td.col-my-rating, th.col-my-rating { width: 6.5rem; white-space: nowrap; color: var(--text-muted); }
+
+/* Star ratings: grey stars with a gold layer clipped to the rating's width */
+.stars, .star-picker {
+  position: relative;
+  display: inline-block;
+  color: var(--border);
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.stars::before, .star-picker::before,
+.stars-fill::before { content: '★★★★★'; }
+.stars-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #f5b301;
+}
+.star-picker { font-size: 1.6rem; cursor: pointer; }
+.imbibe-rating { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.imbibe-rating-label { font-size: 0.85rem; color: var(--text-muted); }
 
 /* Beer thumbnail */
 .beer-thumb {
@@ -497,10 +520,10 @@ tr[data-imbibed] td { opacity: 0.5; }
 
 /* ── Responsive table ────────────────────── */
 
-/* Tablet (~768px): hide ABV, Rating, and Drink After */
+/* Tablet (~768px): hide Rating, My Rating, and Drink After */
 @media (max-width: 860px) {
-  th[data-col="abv"], td.col-abv,
   th[data-col="untappd_rating"], td.col-rating,
+  th[data-col="my_rating"], td.col-my-rating,
   th[data-col="drink_after"], td.col-drink-after { display: none; }
 }
 
