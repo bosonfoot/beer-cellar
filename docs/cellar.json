@@ -283,7 +283,7 @@
       "date_bottled": "2025-07-10",
       "date_imbibed": null,
       "drink_after": "2025-11",
-      "drink_by": "2028-12-01",
+      "drink_by": "2028-12",
       "food_pairings": null,
       "id": 10,
       "image_path": "static/images/beers/beer_10.jpeg",
@@ -296,7 +296,7 @@
       "peak_from": "2026-09",
       "peak_to": "2027-08",
       "quantity": 1,
-      "research": "From Floodland's official Untappd cellar note: expects the beer won't peak for at least a year until fall 2026, and should drink well until at least 2028 if not longer. Bottled 07/10/2025.",
+      "research": "Floodland's notes for the 2024 bottling (via Untappd): \"This bottling is a blend of barrel-aged saison refermented on apples. In fall 2024 we milled and pressed organic Winesap apples from Filaree Fruit in the Okanogan Valley. That juice fermented in barrel with aged spelt saison. After primary fermentation it was topped with additional saison and then allowed to age through winter and spring. The resulting beer was refermented to condition in this bottle.\"\n\nBottled 07/10/2025. Conditioned with organic sugar.\n\nCellar: \"This is conjecture as we've brewed so few of these, but the previous bottle has aged pleasantly. I expect it won't peak for at least a year ... fall 2026, and should drink well until at least 2028 if not longer.\"\n\nBackground from the Floodland bottle log (2022 Winesap entry): Winesap is an American heirloom cider apple, chosen for its intense aromatics. That earlier blend was described as \"definitely zippy, but it's also very fermentation forward and really aromatic.\"\n\n[Untappd](https://untappd.com/b/floodland-brewing-winesap-2024/6491665) | [Archived Floodland Bottle Log](https://web.archive.org/web/20260606005551/https://floodlandbrewing.com/bottlelog/)",
       "untappd_rating": 4.47,
       "year": 2024
     },
