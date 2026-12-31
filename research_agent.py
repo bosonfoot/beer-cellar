@@ -88,18 +88,33 @@ a blank slate:
   A failed search is not evidence the beer doesn't exist or that the prior data is wrong."""
 
 
-def run(beer_id, name, brewer, style=None, year=None, date_bottled=None, considerations=None):
-    """Research drink window for a beer and update the DB."""
+def run(beer_id, name, brewer, style=None, year=None, date_bottled=None, considerations=None,
+        existing=None):
+    """Research drink window for a beer and update the DB.
+
+    existing: the beer's current record when re-researching, so good findings aren't lost."""
+    existing = existing or {}
     data = fetch_research(name, brewer, style=style, year=year,
-                           date_bottled=date_bottled, considerations=considerations)
+                           date_bottled=date_bottled, considerations=considerations,
+                           existing_drink_after=existing.get('drink_after'),
+                           existing_drink_by=existing.get('drink_by'),
+                           existing_research=existing.get('research'),
+                           existing_peak_from=existing.get('peak_from'),
+                           existing_peak_to=existing.get('peak_to'))
     if data:
+        # The model tends to shorten good notes, so only replace them for a genuinely new source.
+        old_note = existing.get('research')
+        source = data.get('better_source')
+        if old_note and (not source or source in old_note):
+            print(f'[research] No better source for beer {beer_id}; keeping existing findings')
+            return
         db.update_beer_research(
             beer_id,
-            drink_after=data.get('drink_after'),
-            drink_by=data.get('drink_by'),
-            research=data.get('research'),
-            peak_from=data.get('peak_from'),
-            peak_to=data.get('peak_to'),
+            drink_after=data.get('drink_after') or existing.get('drink_after'),
+            drink_by=data.get('drink_by') or existing.get('drink_by'),
+            research=data.get('research') or existing.get('research'),
+            peak_from=data.get('peak_from') or existing.get('peak_from'),
+            peak_to=data.get('peak_to') or existing.get('peak_to'),
         )
         print(f'[research] DB updated for beer {beer_id}')
 
@@ -140,7 +155,10 @@ def fetch_research(name, brewer, style=None, year=None, date_bottled=None, consi
             f'  peak_from: {existing_peak_from or "unknown"}\n'
             f'  peak_to: {existing_peak_to or "unknown"}\n'
             f'  drink_by: {existing_drink_by or "unknown"}\n'
-            f'  research: {existing_research or "none"}'
+            f'  research: {existing_research or "none"}\n\n'
+            f'Also include a "better_source" field in the JSON: the URL of a source that is NOT '
+            f'already used in the prior findings, covers this same vintage, and justifies changing '
+            f'them. Use null if you found no such source.'
         )
 
     print(f'[research] Prompt: {prompt}')
@@ -216,6 +234,7 @@ def fetch_research(name, brewer, style=None, year=None, date_bottled=None, consi
             'peak_from': data.get('peak_from') or None,
             'peak_to': data.get('peak_to') or None,
             'research': research_text or None,
+            'better_source': data.get('better_source') or None,
         }
     except json.JSONDecodeError as e:
         print(f'[research] JSON parse error: {e}')

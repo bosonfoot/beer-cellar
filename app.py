@@ -148,6 +148,7 @@ def _publish_background(beer_id, data):
         year=data.get('year'),
         date_bottled=data.get('date_bottled'),
         considerations=data.get('considerations'),
+        existing=data.get('existing'),
     )
     # Skip git operations for test/draft beers.
     if data.get('label') == 'Test':
@@ -286,7 +287,8 @@ def api_research_beer(beer_id):
                         'style': None, 'year': beer.get('year'),
                         'date_bottled': beer.get('date_bottled'),
                         'considerations': beer.get('considerations'),
-                        'label': beer.get('label')}),
+                        'label': beer.get('label'),
+                        'existing': beer}),
         daemon=True,
     )
     t.start()
