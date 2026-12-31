@@ -817,8 +817,9 @@ function setupReresearchButton(beer) {
           fetch(`/api/beers/${beer.id}`)
             .then(r => r.json())
             .then(updated => {
-              // Consider it done if research text changed or dates appeared
-              if (updated.drink_after || updated.drink_by || updated.research !== beer.research) {
+              // Done once any researched field differs from what was there before
+              const fields = ['research', 'drink_after', 'drink_by', 'peak_from', 'peak_to'];
+              if (fields.some(f => updated[f] !== beer[f])) {
                 clearInterval(poll);
                 btn.classList.remove('loading');
                 updateRowFromResearch(updated);
